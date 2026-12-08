@@ -1727,8 +1727,24 @@ exports.submitManualPayment = functions.https.onCall(async (data, context) => {
       momo_network,
       payment_method,
       payee_number,
-      payee_name
+      payee_name,
+      app: appRaw,
+      uid: requestedUid
     } = data;
+
+    const isSbdFoundationManual = appRaw === 'sbd' &&
+      ['foundation-yearly', 'foundation-1year', 'foundation-2year'].includes(resolveSbdProductId(product_id));
+    let sbdManualPlan = null;
+    if (isSbdFoundationManual) {
+      if (!context.auth || context.auth.uid !== requestedUid) {
+        throw new functions.https.HttpsError('unauthenticated', 'Sign in to your SBD account before submitting Foundation payment.');
+      }
+      sbdManualPlan = await getSbdMesombPlan(product_id);
+      if (!sbdManualPlan || Number(amount) !== sbdManualPlan.amountXaf ||
+          String(currency || 'XAF').toUpperCase() !== 'XAF') {
+        throw new functions.https.HttpsError('invalid-argument', 'The submitted Foundation plan amount does not match the official price. Return to checkout and try again.');
+      }
+    }
 
     const paymentChannel = String(paymentChannelRaw || 'manual').toLowerCase();
     if (typeof reference !== 'string' || !/^[A-Za-z0-9_-]{4,80}$/.test(reference)) {
