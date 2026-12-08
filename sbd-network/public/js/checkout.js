@@ -103,6 +103,7 @@ function syncPayMethodUi() {
   const stripeBtn = document.getElementById('method-stripe');
   const momoBtn = document.getElementById('method-momo');
   const manualBtn = document.getElementById('method-manual');
+  const momoBillingNote = document.getElementById('momo-billing-note');
 
   if (planBox) planBox.style.display = planSelector ? 'block' : 'none';
   if (methods) methods.style.display = (checkoutProduct && !planSelector) ? 'block' : 'none';
@@ -125,6 +126,21 @@ function syncPayMethodUi() {
 
   if (momoPanel) momoPanel.style.display = isMomo ? 'block' : 'none';
   if (manualPanel) manualPanel.style.display = isManual ? 'block' : 'none';
+
+  if (momoBillingNote) {
+    const isInstallmentPlan = ['foundation-1year', 'foundation-2year'].includes(currentProductId);
+    momoBillingNote.style.display = isMomo && isInstallmentPlan ? 'block' : 'none';
+    momoBillingNote.textContent = isInstallmentPlan
+      ? 'Important: this request collects only the current monthly installment. Future installments are not automatically debited through MeSomb; you must approve each monthly payment.'
+      : '';
+  }
+  if (manualPanel && ['foundation-1year', 'foundation-2year'].includes(currentProductId)) {
+    const note = manualPanel.querySelector('p');
+    if (note) note.textContent = 'Send the current monthly installment using the instructions on the next page, then submit it for verification. This manual route does not automatically collect future installments; each monthly payment must be submitted and verified separately.';
+  } else if (manualPanel) {
+    const note = manualPanel.querySelector('p');
+    if (note) note.textContent = 'Send the payment yourself using the instructions on the next page, then submit the transaction details for verification. Access is granted after the payment is verified.';
+  }
 
   if (stripeCopy) {
     stripeCopy.style.display = (!isMomo && !isManual) ? 'block' : 'none';
