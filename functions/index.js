@@ -1851,7 +1851,8 @@ exports.submitManualPayment = functions.https.onCall(async (data, context) => {
       // Send Telegram notification for manual MoMo pending approval only
       try {
         if (TELEGRAM_BOT_TOKEN) {
-          const typeLabel = type === 'ambassador' ? '🎯 Ambassador Registration' :
+          const typeLabel = isSbdFoundationManual ? '🎓 Foundation School subscription' :
+            type === 'ambassador' ? '🎯 Ambassador Registration' :
             type === 'rd' ? '👑 RD Registration' : '📚 Book Purchase';
           const networkLabel = resolvedMomoNetwork === 'orange' ? 'Orange Money' : 'MTN MoMo';
           const pendingMsg = `🔔 NEW PAYMENT PENDING APPROVAL\n\n` +
