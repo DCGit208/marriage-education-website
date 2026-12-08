@@ -1825,7 +1825,7 @@ exports.submitManualPayment = functions.https.onCall(async (data, context) => {
       payment_method: isCampayAutomated
         ? 'campay_momo'
         : (resolvedMomoNetwork === 'orange' ? 'orange_money' : 'momo'),
-      payment_category: type || 'book-purchase',
+      payment_category: isSbdFoundationManual ? 'sbd_subscription' : (type || 'book-purchase'),
       product_id,
       product_name,
       amount: Number(amount || 0),
