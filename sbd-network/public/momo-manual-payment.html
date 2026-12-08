@@ -7,6 +7,7 @@
   
   <!-- Firebase SDKs -->
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-functions-compat.js"></script>
   <script>
     // Firebase Configuration
@@ -23,6 +24,9 @@
     if (!firebase.apps.length) {
       firebase.initializeApp(firebaseConfig);
     }
+    const sbdAuthReady = new Promise(resolve => {
+      firebase.auth().onAuthStateChanged(resolve);
+    });
   </script>
   
   <style>
@@ -471,20 +475,28 @@
       const referralCode = sessionStorage.getItem('referral_code') || '';
 
       try {
-        // Call Firebase Cloud Function
-        console.log('Submitting payment with data:', {
-          reference, productId, productName, amount: productPrice, currency, phone, email
+        const authUser = await sbdAuthReady;
+        if (!authUser) {
+          throw new Error('Your SBD session has expired. Sign in again, then return to checkout.');
+        }
+
+        // The server verifies the signed-in UID, canonical product and official XAF amount.
+        console.log('Submitting SBD manual payment:', {
+          reference, productId, productName, amount: productPrice, currency, uid: authUser.uid
         });
-        
+
         const submitManualPayment = firebase.functions().httpsCallable('submitManualPayment');
         const result = await submitManualPayment({
           reference: reference,
           product_id: productId,
           product_name: productName,
-          amount: productPrice,
+          amount: Number(productPrice),
           currency: currency,
           phone: phone,
           email: email,
+          app: 'sbd',
+          uid: authUser.uid,
+          type: 'sbd_subscription',
           ambassador_ref: ambassadorRef,
           referral_code: referralCode
         });
@@ -492,12 +504,12 @@
         console.log('Payment submission result:', result);
 
         if (result.data.success) {
-          showAlert('✓ Payment submitted! You will receive your download link within 15 minutes.', 'success');
+          showAlert('✓ Payment submitted for verification. Your Foundation School access will be activated after payment approval.', 'success');
           document.getElementById('confirmation-form').reset();
           
           // Redirect to confirmation page after 3 seconds
           setTimeout(() => {
-            window.location.href = `momo-pending.html?reference=${reference}&email=${encodeURIComponent(email)}`;
+            window.location.href = `momo-pending.html?reference=${reference}&email=${encodeURIComponent(email)}&product=${encodeURIComponent(productId)}`;
           }, 3000);
         } else {
           showAlert('❌ ' + (result.data.message || 'Failed to submit payment. Please try again.'), 'error');
