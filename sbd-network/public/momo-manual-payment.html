@@ -455,7 +455,10 @@
     }
 
     // Update page content
-    document.getElementById('product-name').textContent = productName;
+    const isFoundationInstallment = productId === 'foundation-1year' || productId === 'foundation-2year';
+    document.getElementById('product-name').textContent = isFoundationInstallment
+      ? productName + ' — current monthly installment'
+      : productName;
     document.getElementById('product-price').textContent = `${productPrice} FCFA`;
     document.getElementById('amount-text').textContent = `${productPrice} FCFA`;
     document.getElementById('reference-code').textContent = reference;
