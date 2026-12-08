@@ -1757,16 +1757,22 @@ exports.submitManualPayment = functions.https.onCall(async (data, context) => {
 
     const paymentData = {
       reference,
-      product_id,
-      product_name,
+      product_id: isSbdFoundationManual ? resolveSbdProductId(product_id) : product_id,
+      product_name: isSbdFoundationManual ? sbdManualPlan.label : product_name,
       amount,
       currency: currency || 'XAF',
       email,
       phone,
+      ...(isSbdFoundationManual ? {
+        uid: context.auth.uid,
+        loginEmail: context.auth.token.email || email || '',
+        app: 'sbd',
+        manualAccessMonths: sbdManualPlan.accessMonths
+      } : {}),
       ambassador_ref: ambassador_ref || '',
       referral_code: referral_code || '',
       rd_code: rd_code || '',
-      type: type || 'book-purchase',
+      type: isSbdFoundationManual ? 'sbd_subscription' : (type || 'book-purchase'),
       status: 'pending',
       payment_channel: paymentChannel,
       momo_network: isCampayAutomated ? 'campay' : resolvedMomoNetwork,
